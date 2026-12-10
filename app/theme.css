@@ -1,0 +1,35 @@
+/*
+ * Sufra Loop design tokens: the ONE place to restyle the app.
+ * The current look comes from the Claude Design canvas "Sufra Loop" (cream, ink and green).
+ * To swap the palette, change the colour values below.
+ * To swap fonts, change the loaders in app/fonts.ts (they set --font-*-src).
+ */
+:root {
+  /* Palette */
+  --color-bg: #faf6f1; /* page */
+  --color-text: #191818; /* ink */
+  --color-text-soft: #5a5550; /* secondary text */
+  --color-line: #d6d2ce; /* dividers */
+  --color-input-border: #7a756f;
+  --color-accent: #245747; /* primary buttons and the bar fill */
+  --color-on-accent: #faf6f1;
+  --color-badge: #c6a15b; /* the س circle */
+  --color-on-badge: #191818;
+  --color-track: #e4e0db; /* bar track */
+  --color-ghost: #bac6be; /* bar preview of a selected pledge */
+  --color-skeleton: #e9e5e0;
+  --color-error: #a1260d;
+
+  /* Typography */
+  --font-display: var(--font-display-src), "Barlow Condensed", system-ui, sans-serif;
+  --font-body: var(--font-body-src), "DM Sans", system-ui, sans-serif;
+  --font-arabic: var(--font-arabic-src), "Noto Naskh Arabic", serif;
+
+  /* Shape */
+  --radius: 4px;
+
+  /* Sizing */
+  --tap-min: 52px;
+  --page-max: 480px;
+  --gutter: 24px;
+}
