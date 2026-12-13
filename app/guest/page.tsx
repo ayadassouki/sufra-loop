@@ -1,107 +1,63 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { appConfig } from "@/lib/config";
-import { getCheckedInRun, getDeviceId, saveCheckedInRun } from "@/lib/device";
-import type { Tonight } from "@/lib/types";
-import { useTonight } from "@/lib/useTonight";
+import { EmptyState } from "@/components/EmptyState";
+import { NightPicker } from "@/components/NightPicker";
+import { RsvpForm } from "@/components/RsvpForm";
+import { formatDate } from "@/lib/dates";
+import { useNight } from "@/lib/useNight";
+import { people } from "@/lib/words";
 
 export default function GuestPage() {
-  const { tonight, error: loadError, applyFresh } = useTonight();
-  // undefined until this device's saved check-in has been read.
-  const [checkedInRun, setCheckedInRun] = useState<string | null | undefined>(undefined);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const read = () => setCheckedInRun(getCheckedInRun());
-    read();
-    window.addEventListener("storage", read); // a check-in from another tab
-    return () => window.removeEventListener("storage", read);
-  }, []);
-
-  const ready = tonight !== null && checkedInRun !== undefined;
-  const isCheckedIn = ready && checkedInRun === tonight.runId;
-
-  async function checkIn() {
-    if (sending) return;
-    setSending(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/checkins", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ deviceId: getDeviceId() }),
-      });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body?.error ?? "Couldn't check you in. Try again.");
-      const fresh = body.tonight as Tonight;
-      applyFresh(fresh);
-      saveCheckedInRun(fresh.runId);
-      setCheckedInRun(fresh.runId);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't check you in. Try again.");
-    } finally {
-      setSending(false);
-    }
-  }
+  const { night, season, error, applyFresh, selectNight } = useNight();
 
   return (
     <>
+      <NightPicker season={season} selected={night?.date ?? null} onSelect={selectNight} />
       <div className="guest-hero">
-        <p className="soft small">Tonight&apos;s iftar</p>
-        {tonight ? (
-          <h1 className="status-headline">Maghrib {tonight.maghribTime.replace(" ", "\u00a0")}</h1>
+        <p className="soft small">
+          {night ? `Ramadan ${night.day} · ${formatDate(night.date, "full")}` : " "}
+        </p>
+        {night ? (
+          <h1 className="status-headline">Maghrib {night.maghribTime.replace(" ", " ")}</h1>
         ) : (
-          <div className="skeleton" style={{ height: 56, width: "80%" }} />
+          <div className="skeleton" style={{ height: 110, width: "80%", margin: "4px 0 6px" }} />
         )}
-        <p className="event-name">{tonight?.mosqueName ?? " "}</p>
-        {tonight?.isDemo && <p className="soft small">Sample time and location</p>}
+        <p className="event-name">{night?.mosqueName ?? " "}</p>
+        {night?.maghribIsCalculated && <p className="soft small">Time is calculated from Toronto&apos;s sunset</p>}
       </div>
       <hr className="divider" style={{ marginTop: 24 }} />
-      {loadError && <p className="error-text">{loadError}</p>}
+      {error && <p className="error-text">{error}</p>}
 
-      {!ready && (
+      {!night && !error && (
         <div role="status" className="form">
-          <p className="status-text">Loading check-in…</p>
+          <p className="status-text">Loading this night…</p>
           <div className="skeleton" style={{ height: 56, marginTop: 20 }} />
         </div>
       )}
 
-      {ready && !isCheckedIn && (
-        <div className="form">
-          <h2 className="guest-title">Check in for iftar</h2>
-          <p className="soft">Let the organizer know you&apos;re coming.</p>
-          <button
-            type="button"
-            className="btn-primary"
-            style={{ marginTop: 20 }}
-            onClick={checkIn}
-            disabled={sending}
-          >
-            {sending ? "Checking in…" : appConfig.guestButtonText}
-          </button>
-          {error && (
-            <p role="alert" className="error-text small">
-              {error}
+      {night && (
+        <>
+          {night.isPast ? (
+            <p className="soft" style={{ paddingTop: 18 }}>
+              This night has passed. Choose another night to RSVP.
             </p>
+          ) : (
+            <RsvpForm key={night.date} night={night} onSaved={applyFresh} />
           )}
-        </div>
-      )}
 
-      {isCheckedIn && (
-        <div role="status" className="done-note">
-          <p className="display-md">You&apos;re counted</p>
-          <p>
-            See you at iftar at {tonight.mosqueName}. Maghrib is at {tonight.maghribTime}.
-          </p>
-        </div>
-      )}
-
-      {tonight && (
-        <p className="status-text" style={{ marginTop: 20 }}>
-          {tonight.coming} {tonight.coming === 1 ? "person" : "people"} coming tonight
-        </p>
+          {night.confirmed > 0 ? (
+            <div className="confirmed-count" aria-live="polite">
+              <p className="display-md">{people(night.confirmed)} confirmed</p>
+              {night.estimate !== null && (
+                <p className="soft small">The organizer&apos;s estimate is {night.estimate}.</p>
+              )}
+            </div>
+          ) : (
+            !night.isPast && (
+              <EmptyState title="No guests yet">Be the first to say you&apos;re coming.</EmptyState>
+            )
+          )}
+        </>
       )}
     </>
   );

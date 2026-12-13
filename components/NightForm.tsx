@@ -2,18 +2,21 @@
 
 import { useState, type FormEvent } from "react";
 import { limits } from "@/lib/config";
+import { messageOf, send } from "@/lib/send";
 import { toInputTime } from "@/lib/time";
-import type { Tonight, TonightChanges } from "@/lib/types";
+import type { Night, NightChanges } from "@/lib/types";
 
-type Field = "expectedGuests" | "mosquePlates" | "maghribTime";
+type Field = "estimate" | "mosquePlates" | "maghribTime";
 
-/** Lets the organizer edit tonight's plan. Unsaved typing isn't overwritten by live updates. */
-export function TonightForm({
-  tonight,
+/** Lets the organizer edit one night. Unsaved typing isn't overwritten by live updates. */
+export function NightForm({
+  night,
   onSaved,
+  onError,
 }: {
-  tonight: Tonight;
-  onSaved: (fresh: Tonight) => void;
+  night: Night;
+  onSaved: (fresh: Night) => void;
+  onError: (err: unknown) => void;
 }) {
   const [draft, setDraft] = useState<Partial<Record<Field, string>>>({});
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -21,13 +24,13 @@ export function TonightForm({
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const saved: Record<Field, string> = {
-    expectedGuests: String(tonight.expectedGuests),
-    mosquePlates: String(tonight.mosquePlates),
-    maghribTime: toInputTime(tonight.maghribTime),
+    estimate: night.estimate === null ? "" : String(night.estimate),
+    mosquePlates: String(night.mosquePlates),
+    maghribTime: toInputTime(night.maghribTime),
   };
   const value = (f: Field) => draft[f] ?? saved[f];
   const changed = (f: Field) => draft[f] !== undefined && draft[f].trim() !== saved[f];
-  const anyChanged = changed("expectedGuests") || changed("mosquePlates") || changed("maghribTime");
+  const anyChanged = changed("estimate") || changed("mosquePlates") || changed("maghribTime");
 
   function edit(f: Field, text: string) {
     setDraft((d) => ({ ...d, [f]: text }));
@@ -40,39 +43,32 @@ export function TonightForm({
     if (saving || !anyChanged) return;
 
     // Send only what changed, so two organizers don't undo each other's edits.
-    const changes: TonightChanges = {};
+    const changes: NightChanges = {};
     const problems: Partial<Record<Field, string>> = {};
-    const number = (f: "expectedGuests" | "mosquePlates", min: number, max: number) => {
+    const number = (f: "estimate" | "mosquePlates", min: number, max: number) => {
       if (!changed(f)) return;
       const text = value(f).trim();
       const n = Number(text);
-      if (!/^\d+$/.test(text) || n < min || n > max) problems[f] = `Enter a number from ${min} to ${max}.`;
+      if (f === "estimate" && text === "") changes.estimate = null;
+      else if (!/^\d+$/.test(text) || n < min || n > max) problems[f] = `Enter a number from ${min} to ${max}.`;
       else changes[f] = n;
     };
-    number("expectedGuests", limits.expectedGuestsMin, limits.expectedGuestsMax);
+    number("estimate", limits.estimateMin, limits.estimateMax);
     number("mosquePlates", 0, limits.mosquePlatesMax);
-    if (changed("maghribTime")) {
-      if (value("maghribTime")) changes.maghribTime = value("maghribTime");
-      else problems.maghribTime = "Enter a valid time.";
-    }
+    // A blank time goes back to the calculated one.
+    if (changed("maghribTime")) changes.maghribTime = value("maghribTime") || null;
     setErrors(problems);
     if (Object.keys(problems).length > 0) return;
 
     setSaving(true);
     setMessage(null);
     try {
-      const res = await fetch("/api/tonight", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(changes),
-      });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body?.error ?? "Couldn't save. Try again.");
-      onSaved(body as Tonight);
+      onSaved(await send<Night>("PATCH", `/api/nights/${night.date}`, { body: changes }));
       setDraft({});
       setMessage({ ok: true, text: "Saved" });
     } catch (err) {
-      setMessage({ ok: false, text: err instanceof Error ? err.message : "Couldn't save. Try again." });
+      setMessage({ ok: false, text: messageOf(err) });
+      onError(err);
     } finally {
       setSaving(false);
     }
@@ -89,6 +85,7 @@ export function TonightForm({
         type={f === "maghribTime" ? "time" : "text"}
         inputMode={f === "maghribTime" ? undefined : "numeric"}
         autoComplete="off"
+        placeholder={f === "estimate" ? "No estimate" : undefined}
         value={value(f)}
         disabled={saving}
         aria-invalid={!!errors[f]}
@@ -111,13 +108,17 @@ export function TonightForm({
 
   return (
     <form onSubmit={save} noValidate className="tonight-form">
-      {field(
-        "expectedGuests",
-        "Expected guests",
-        "Your estimate. Plates needed is this or the number checked in, whichever is higher.",
-      )}
       {field("mosquePlates", "Plates from the masjid")}
-      {field("maghribTime", "Maghrib time")}
+      {field(
+        "estimate",
+        "Estimated guests (optional)",
+        "Your guess, for guests who don't RSVP. It's never added to confirmed guests: plates are planned for whichever is higher.",
+      )}
+      {field(
+        "maghribTime",
+        "Maghrib time",
+        night.maghribIsCalculated ? "Calculated from Toronto's sunset. Change it if your masjid's time is different." : undefined,
+      )}
       <button type="submit" className="btn-secondary" disabled={saving || !anyChanged}>
         {saving ? "Saving…" : "Save changes"}
       </button>

@@ -1,14 +1,16 @@
-import type { Tonight } from "@/lib/types";
+import { formatDate } from "@/lib/dates";
+import type { Night } from "@/lib/types";
 
-/** "Tonight's iftar · Maghrib 6:04 PM (sample)" + the mosque name. */
-export function EventInfo({ tonight }: { tonight: Tonight | null }) {
+/** "Ramadan 7 · Sun, Dec 13 · Maghrib about 4:41 PM" + the mosque name. */
+export function EventInfo({ night }: { night: Night | null }) {
   return (
     <div className="event-info">
       <p className="soft small">
-        Tonight&apos;s iftar · Maghrib{" "}
-        {tonight ? `${tonight.maghribTime}${tonight.isDemo ? " (sample)" : ""}` : "…"}
+        {night
+          ? `Ramadan ${night.day} · ${formatDate(night.date, "full")} · Maghrib ${night.maghribIsCalculated ? "about " : ""}${night.maghribTime}`
+          : " "}
       </p>
-      <p className="event-name">{tonight?.mosqueName ?? " "}</p>
+      <p className="event-name">{night?.mosqueName ?? " "}</p>
     </div>
   );
 }

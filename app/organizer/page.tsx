@@ -2,108 +2,101 @@
 
 import { useRef, useState } from "react";
 import { CoveredNote } from "@/components/CoveredNote";
+import { EmptyState } from "@/components/EmptyState";
 import { EventInfo } from "@/components/EventInfo";
+import { NightPicker } from "@/components/NightPicker";
+import { OrganizerTools } from "@/components/OrganizerTools";
 import { StatusBlock } from "@/components/StatusBlock";
-import { TonightForm } from "@/components/TonightForm";
-import type { Tonight } from "@/lib/types";
-import { useTonight } from "@/lib/useTonight";
+import { useNight } from "@/lib/useNight";
+import { plates } from "@/lib/words";
 
 export default function OrganizerPage() {
-  const { tonight, error: loadError, applyFresh } = useTonight();
+  const { night, season, error, refresh, applyFresh, selectNight } = useNight();
   const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
-  const [resetting, setResetting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  // Pledges already there when the page opened (or after a reset) aren't marked "New".
-  const seen = useRef<Set<string> | null>(null);
-  if (tonight && seen.current === null) seen.current = new Set(tonight.pledges.map((p) => p.id));
+  // Pledges already there when a night was opened aren't marked "New".
+  const seen = useRef<{ date: string; ids: Set<string> } | null>(null);
+  if (night && seen.current?.date !== night.date) {
+    seen.current = { date: night.date, ids: new Set(night.pledges.map((p) => p.id)) };
+  }
 
   async function copyLink() {
+    if (!night) return;
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/sponsor`);
+      await navigator.clipboard.writeText(`${window.location.origin}/sponsor?night=${night.date}`);
       setCopied("ok");
     } catch {
       setCopied("fail");
     }
   }
 
-  async function resetDemo() {
-    if (!tonight) return;
-    const { pledges, checkins } = tonight.addedSinceReset;
-    const question =
-      "Reset the demo to the sample data? This undoes any changes to tonight's numbers and permanently removes " +
-      `${pledges} added ${pledges === 1 ? "pledge" : "pledges"} and ` +
-      `${checkins} added ${checkins === 1 ? "check-in" : "check-ins"}.`;
-    if (!window.confirm(question)) return;
-    setResetting(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/demo/reset", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ runId: tonight.runId }),
-      });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body?.error ?? "Couldn't reset the demo.");
-      const fresh = body as Tonight;
-      seen.current = new Set(fresh.pledges.map((p) => p.id));
-      applyFresh(fresh);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't reset the demo.");
-    } finally {
-      setResetting(false);
-    }
-  }
-
   return (
     <>
-      <EventInfo tonight={tonight} />
-      <StatusBlock tonight={tonight} showBreakdown />
-      {loadError && <p className="error-text">{loadError}</p>}
+      <NightPicker
+        season={season}
+        selected={night?.date ?? null}
+        onSelect={(date, s) => {
+          setCopied(null);
+          selectNight(date, s);
+        }}
+      />
+      <EventInfo night={night} />
+      <StatusBlock night={night} showBreakdown />
+      {error && <p className="error-text">{error}</p>}
 
-      {tonight && (
+      {night && (
         <>
-          {tonight.covered && <CoveredNote tonight={tonight} />}
+          {night.covered && <CoveredNote night={night} />}
 
-          <button type="button" className="btn-primary" style={{ marginTop: 22 }} onClick={copyLink}>
-            Copy sponsor link
-          </button>
-          <p
-            role="status"
-            className={`copy-msg small${copied === "fail" ? " error-text" : ""}`}
-          >
-            {copied === "ok" ? "Sponsor link copied" : copied === "fail" ? "Couldn't copy the link. Try again." : ""}
-          </p>
+          {!night.isPast && (
+            <>
+              <button type="button" className="btn-primary" style={{ marginTop: 22 }} onClick={copyLink}>
+                Copy sponsor link
+              </button>
+              <p role="status" className={`copy-msg small${copied === "fail" ? " error-text" : ""}`}>
+                {copied === "ok"
+                  ? `Link for Ramadan ${night.day} copied`
+                  : copied === "fail"
+                    ? "Couldn't copy the link. Try again."
+                    : ""}
+              </p>
+            </>
+          )}
 
           <hr className="divider" style={{ marginTop: 10 }} />
-          {/* A reset changes runId, which also clears any unsaved edits. */}
-          <TonightForm key={tonight.runId} tonight={tonight} onSaved={applyFresh} />
-          <hr className="divider" />
           <h2 className="label" style={{ margin: "18px 0 4px" }}>
             Pledges
           </h2>
-          {tonight.pledges.length === 0 ? (
-            <p className="soft">No pledges yet. Copy the sponsor link and share it with people who want to help.</p>
+          {night.pledges.length === 0 ? (
+            <EmptyState title={night.isPast ? "No pledges" : "No pledges yet"}>
+              {night.isPast
+                ? "Nobody pledged plates for this night."
+                : "Share the sponsor link with families, restaurants and neighbours."}
+            </EmptyState>
           ) : (
             <ul className="pledge-list">
-              {tonight.pledges.map((p) => (
+              {night.pledges.map((p) => (
                 <li key={p.id}>
-                  {!seen.current?.has(p.id) && <span className="tag-new">New</span>}
+                  {!seen.current?.ids.has(p.id) && <span className="tag-new">New</span>}
                   <span>
-                    +{p.plates} plates · {p.firstName}
-                    {p.isSample && " (sample)"}
+                    +{plates(p.plates)} · {p.firstName}
                   </span>
                 </li>
               ))}
             </ul>
           )}
-
-          {error && <p className="error-text small">{error}</p>}
-          {tonight.isDemo && (
-            <button type="button" className="link-btn" style={{ marginTop: 24 }} onClick={resetDemo} disabled={resetting}>
-              {resetting ? "Resetting…" : "Reset demo"}
-            </button>
+          {night.pledgeCount > night.pledges.length && (
+            <p className="soft small breakdown">
+              Showing the latest {night.pledges.length} of {night.pledgeCount} pledges.
+            </p>
           )}
+        </>
+      )}
+
+      {night && (
+        <>
+          <hr className="divider" style={{ marginTop: 24 }} />
+          <OrganizerTools night={night} onSaved={applyFresh} onSeasonChanged={refresh} />
         </>
       )}
     </>

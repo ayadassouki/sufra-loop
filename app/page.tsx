@@ -3,20 +3,20 @@
 import Link from "next/link";
 import { EventInfo } from "@/components/EventInfo";
 import { StatusBlock } from "@/components/StatusBlock";
-import { useTonight } from "@/lib/useTonight";
+import { useNight } from "@/lib/useNight";
 
 const roles = [
+  { href: "/guest", title: "Guest", line: "Say how many of you are coming" },
+  { href: "/sponsor", title: "Sponsor", line: "Pledge plates for tonight or another night" },
   { href: "/organizer", title: "Organizer", line: "Track plates and share the sponsor link" },
-  { href: "/sponsor", title: "Sponsor", line: "Pledge plates for tonight's iftar" },
-  { href: "/guest", title: "Guest", line: "Check in for tonight's iftar" },
 ];
 
 export default function Home() {
-  const { tonight, error } = useTonight();
+  const { night, error } = useNight();
   return (
     <>
-      <EventInfo tonight={tonight} />
-      <StatusBlock tonight={tonight} />
+      <EventInfo night={night} />
+      <StatusBlock night={night} />
       {error && <p className="error-text">{error}</p>}
       <hr className="divider" style={{ margin: "28px 0 20px" }} />
       <h2 className="label">Choose your role</h2>

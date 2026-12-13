@@ -13,6 +13,3 @@ export function getSql(): NeonQueryFunction<false, false> {
   }
   return sql;
 }
-
-/** The demo has exactly one event: "tonight". */
-export const TONIGHT_ID = 1;
