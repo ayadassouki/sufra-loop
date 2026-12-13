@@ -222,6 +222,10 @@ h2 {
 }
 
 /* Buttons */
+button {
+  touch-action: manipulation; /* fast taps on + and − don't zoom the page */
+}
+
 .btn-primary {
   width: 100%;
   min-height: 56px;
@@ -256,6 +260,11 @@ h2 {
   font-size: 18px;
   font-weight: 700;
   cursor: pointer;
+}
+
+.btn-amount:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .btn-amount[aria-pressed="true"] {
@@ -345,7 +354,124 @@ h2 {
   font-weight: 500;
 }
 
+/* Night picker */
+.night-picker {
+  position: relative; /* chips measure their position from the row */
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  margin: 0 calc(-1 * var(--gutter)) 20px;
+  padding: 2px var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.night-picker::-webkit-scrollbar {
+  display: none;
+}
+
+.night-chip {
+  flex: 0 0 64px;
+  height: 72px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 1.5px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  cursor: pointer;
+}
+
+.night-chip.is-past {
+  color: var(--color-text-soft);
+}
+
+.night-chip[aria-pressed="true"] {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.night-chip:focus-visible {
+  outline-offset: -5px;
+  outline-color: var(--color-badge);
+}
+
+.night-when {
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 500;
+}
+
+.night-number {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1;
+}
+
+/* Confirmed guests vs. the estimate */
+.attendance {
+  margin: 12px 0 0;
+}
+
+.attendance > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.attendance dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.attendance .soft dd {
+  font-weight: 500;
+}
+
+/* Empty states */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 28px 12px 20px;
+  text-align: center;
+}
+
+.empty-title {
+  margin-top: 10px;
+  font-weight: 700;
+}
+
 /* Guest */
+.counter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 18px 0 20px;
+}
+
+.counter-value {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 60px;
+  line-height: 1;
+}
+
+.confirmed-count {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-line);
+}
+
 .guest-hero .status-headline {
   margin: 4px 0 6px;
 }
@@ -393,6 +519,12 @@ h2 {
 
 .tonight-form .copy-msg {
   margin-top: -8px;
+}
+
+.tool-links {
+  display: flex;
+  gap: 24px;
+  margin-top: 12px;
 }
 
 .copy-msg {

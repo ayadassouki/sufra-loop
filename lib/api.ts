@@ -10,8 +10,8 @@ export function badRequest(message: string) {
   return NextResponse.json({ error: message }, { status: 400, headers: noStore });
 }
 
-export function conflict(message: string) {
-  return NextResponse.json({ error: message }, { status: 409, headers: noStore });
+export function problem(status: 401 | 404 | 409 | 429 | 503, message: string) {
+  return NextResponse.json({ error: message }, { status, headers: noStore });
 }
 
 /** Logs the real error on the server and returns a plain message to the screen. */

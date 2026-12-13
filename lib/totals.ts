@@ -1,17 +1,17 @@
 /**
  * The single source of truth for the numbers every screen shows.
  *
- * Expected guests and check-ins describe the SAME people, so they are never added
- * together: we plan for whichever is higher.
+ * Confirmed guests and the organizer's estimate describe the SAME people, so they are
+ * never added together: we plan for whichever is higher.
  */
 export function computeTotals(input: {
-  expectedGuests: number;
-  checkedIn: number;
+  confirmed: number;
+  estimate: number | null;
   mosquePlates: number;
   pledged: number;
 }) {
-  const coming = Math.max(input.expectedGuests, input.checkedIn);
+  const needed = Math.max(input.confirmed, input.estimate ?? 0);
   const available = input.mosquePlates + input.pledged;
-  const short = Math.max(0, coming - available);
-  return { coming, available, short, covered: short === 0 };
+  const short = Math.max(0, needed - available);
+  return { needed, available, short, covered: needed > 0 && short === 0 };
 }
