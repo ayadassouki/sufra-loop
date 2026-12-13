@@ -12,11 +12,12 @@ const roles = [
 ];
 
 export default function Home() {
-  const { tonight } = useTonight();
+  const { tonight, error } = useTonight();
   return (
     <>
       <EventInfo tonight={tonight} />
       <StatusBlock tonight={tonight} />
+      {error && <p className="error-text">{error}</p>}
       <hr className="divider" style={{ margin: "28px 0 20px" }} />
       <h2 className="label">Choose your role</h2>
       <nav aria-label="Roles" className="role-list">

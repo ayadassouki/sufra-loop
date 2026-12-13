@@ -10,6 +10,10 @@ export function badRequest(message: string) {
   return NextResponse.json({ error: message }, { status: 400, headers: noStore });
 }
 
+export function conflict(message: string) {
+  return NextResponse.json({ error: message }, { status: 409, headers: noStore });
+}
+
 /** Logs the real error on the server and returns a plain message to the screen. */
 export function serverError(err: unknown) {
   console.error(err);
@@ -34,6 +38,10 @@ export function intInRange(value: unknown, min: number, max: number): number | n
   if (typeof value !== "number" || !Number.isInteger(value)) return null;
   if (value < min || value > max) return null;
   return value;
+}
+
+export function isUuid(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 }
 
 export async function readJson(req: Request): Promise<Record<string, unknown> | null> {

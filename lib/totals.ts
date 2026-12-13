@@ -1,13 +1,17 @@
-/** The single source of truth for the numbers every screen shows. */
+/**
+ * The single source of truth for the numbers every screen shows.
+ *
+ * Expected guests and check-ins describe the SAME people, so they are never added
+ * together: we plan for whichever is higher.
+ */
 export function computeTotals(input: {
-  baseGuests: number;
-  checkins: number;
+  expectedGuests: number;
+  checkedIn: number;
   mosquePlates: number;
   pledged: number;
 }) {
-  const coming = input.baseGuests + input.checkins;
+  const coming = Math.max(input.expectedGuests, input.checkedIn);
   const available = input.mosquePlates + input.pledged;
   const short = Math.max(0, coming - available);
-  const progress = coming === 0 ? 1 : Math.min(1, available / coming);
-  return { coming, available, short, progress, covered: short === 0 };
+  return { coming, available, short, covered: short === 0 };
 }

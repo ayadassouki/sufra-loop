@@ -24,5 +24,7 @@ export const limits = {
   pledgeMin: 1,
   pledgeMax: 100,
   nameMax: 30,
+  expectedGuestsMin: 1,
+  expectedGuestsMax: 2000,
   mosquePlatesMax: 2000,
 } as const;

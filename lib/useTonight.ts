@@ -11,8 +11,9 @@ import type { Tonight } from "./types";
 export function useTonight() {
   const [tonight, setTonight] = useState<Tonight | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Ignores a slow response that arrives after a newer one.
-  const latest = useRef(0);
+  // Ignores a slow response that arrives after a newer one has been shown.
+  const issued = useRef(0);
+  const shown = useRef(0);
 
   const accept = useCallback((data: Tonight) => {
     setTonight(data);
@@ -20,15 +21,16 @@ export function useTonight() {
   }, []);
 
   const refresh = useCallback(async () => {
-    const seq = ++latest.current;
+    const seq = ++issued.current;
     try {
       const res = await fetch("/api/tonight", { cache: "no-store" });
       const body = await res.json();
-      if (seq !== latest.current) return;
+      if (seq <= shown.current) return;
       if (!res.ok) throw new Error(body?.error ?? "Could not load tonight.");
+      shown.current = seq;
       accept(body as Tonight);
     } catch (err) {
-      if (seq !== latest.current) return;
+      if (seq <= shown.current) return;
       setError(err instanceof Error ? err.message : "Could not load tonight.");
     }
   }, [accept]);
@@ -36,7 +38,7 @@ export function useTonight() {
   /** Use after your own action: shows the server's fresh state at once. */
   const applyFresh = useCallback(
     (data: Tonight) => {
-      latest.current++;
+      shown.current = ++issued.current;
       accept(data);
     },
     [accept],
