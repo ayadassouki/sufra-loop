@@ -345,7 +345,56 @@ h2 {
   font-weight: 500;
 }
 
+/* Guest */
+.guest-hero .status-headline {
+  margin: 4px 0 6px;
+}
+
+.guest-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
 /* Organizer */
+.tonight-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 0 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+}
+
+.field .soft {
+  margin-top: 6px;
+}
+
+.btn-secondary {
+  width: 100%;
+  min-height: 52px;
+  border: 1.5px solid var(--color-text);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-secondary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.tonight-form .copy-msg {
+  margin-top: -8px;
+}
+
 .copy-msg {
   margin-top: 8px;
   min-height: 20px;

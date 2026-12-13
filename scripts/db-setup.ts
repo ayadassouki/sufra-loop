@@ -1,9 +1,14 @@
-// Creates the tables and loads the sample data. Run with: npm run db:setup
-import { resetDemo, SAMPLE } from "../lib/seed";
+// Creates or upgrades the tables, and adds the sample night only if there is no event yet.
+// Never deletes or resets anything. Run with: npm run db:setup
+import { getTonight, setUpDatabase } from "../lib/store";
 
-resetDemo()
-  .then(() => {
-    console.log(`Database ready: ${SAMPLE.mosqueName}, tonight reset to the sample data (short 40).`);
+setUpDatabase()
+  .then(getTonight)
+  .then((t) => {
+    console.log(
+      `Database ready: ${t.mosqueName} (${t.isDemo ? "demo" : "real event"}), ` +
+        `expected ${t.expectedGuests}, checked in ${t.checkedIn}, short ${t.short}.`,
+    );
   })
   .catch((err) => {
     console.error("Database setup failed:", err instanceof Error ? err.message : err);

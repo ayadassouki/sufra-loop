@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --env-file=.env.test.local --test --test-concurrency=1 tests/*.test.ts",
     "db:setup": "tsx --env-file-if-exists=.env.local scripts/db-setup.ts"
   },
   "engines": {

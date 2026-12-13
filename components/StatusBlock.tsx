@@ -4,7 +4,7 @@ type Props = {
   tonight: Tonight | null;
   /** Plates selected but not pledged yet: drawn as a lighter "ghost" bar ahead of the fill. */
   pending?: number;
-  /** "From the masjid 50 · From pledges 30" under the bar. */
+  /** Where the plates come from, and expected guests vs. check-ins, under the bar. */
   showBreakdown?: boolean;
 };
 
@@ -29,7 +29,7 @@ export function StatusBlock({ tonight, pending = 0, showBreakdown = false }: Pro
   return (
     <div className="status-block" aria-live="polite">
       <p className="status-headline">
-        {tonight.short > 0 ? `Short ${tonight.short} plates` : `All ${total} plates covered`}
+        {tonight.short > 0 ? `Short ${tonight.short} ${tonight.short === 1 ? "plate" : "plates"}` : `All ${total} plates covered`}
       </p>
       <div
         className="bar"
@@ -45,9 +45,14 @@ export function StatusBlock({ tonight, pending = 0, showBreakdown = false }: Pro
       </div>
       <p className="status-text">{text}</p>
       {showBreakdown && (
-        <p className="soft small breakdown">
-          From the masjid {tonight.mosquePlates} · From pledges {tonight.pledged}
-        </p>
+        <>
+          <p className="soft small breakdown">
+            From the masjid {tonight.mosquePlates} · From pledges {tonight.pledged}
+          </p>
+          <p className="soft small">
+            Expected guests {tonight.expectedGuests} · Checked in {tonight.checkedIn}
+          </p>
+        </>
       )}
     </div>
   );

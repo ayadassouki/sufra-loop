@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { CoveredNote } from "@/components/CoveredNote";
 import { EventInfo } from "@/components/EventInfo";
 import { StatusBlock } from "@/components/StatusBlock";
+import { TonightForm } from "@/components/TonightForm";
 import type { Tonight } from "@/lib/types";
 import { useTonight } from "@/lib/useTonight";
 
@@ -27,11 +28,21 @@ export default function OrganizerPage() {
   }
 
   async function resetDemo() {
-    if (!window.confirm("Reset the demo to the sample data (short 40)?")) return;
+    if (!tonight) return;
+    const { pledges, checkins } = tonight.addedSinceReset;
+    const question =
+      "Reset the demo to the sample data? This undoes any changes to tonight's numbers and permanently removes " +
+      `${pledges} added ${pledges === 1 ? "pledge" : "pledges"} and ` +
+      `${checkins} added ${checkins === 1 ? "check-in" : "check-ins"}.`;
+    if (!window.confirm(question)) return;
     setResetting(true);
     setError(null);
     try {
-      const res = await fetch("/api/demo/reset", { method: "POST" });
+      const res = await fetch("/api/demo/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ runId: tonight.runId }),
+      });
       const body = await res.json();
       if (!res.ok) throw new Error(body?.error ?? "Couldn't reset the demo.");
       const fresh = body as Tonight;
@@ -65,6 +76,9 @@ export default function OrganizerPage() {
           </p>
 
           <hr className="divider" style={{ marginTop: 10 }} />
+          {/* A reset changes runId, which also clears any unsaved edits. */}
+          <TonightForm key={tonight.runId} tonight={tonight} onSaved={applyFresh} />
+          <hr className="divider" />
           <h2 className="label" style={{ margin: "18px 0 4px" }}>
             Pledges
           </h2>
@@ -85,9 +99,11 @@ export default function OrganizerPage() {
           )}
 
           {error && <p className="error-text small">{error}</p>}
-          <button type="button" className="link-btn" style={{ marginTop: 24 }} onClick={resetDemo} disabled={resetting}>
-            {resetting ? "Resetting…" : "Reset demo"}
-          </button>
+          {tonight.isDemo && (
+            <button type="button" className="link-btn" style={{ marginTop: 24 }} onClick={resetDemo} disabled={resetting}>
+              {resetting ? "Resetting…" : "Reset demo"}
+            </button>
+          )}
         </>
       )}
     </>
